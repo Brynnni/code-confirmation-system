@@ -1,0 +1,12 @@
+{
+  "name": "code-confirmation-system",
+  "version": "1.0.0",
+  "description": "维护编号确认系统",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}

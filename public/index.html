@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>维护编号确认系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+        body {
+            background: #f1f5f9;
+            padding: 2rem 1rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .login-bar {
+            background: white;
+            border-radius: 100px;
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .user-info {
+            font-weight: 500;
+        }
+        button {
+            border: none;
+            border-radius: 100px;
+            padding: 0.5rem 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .show-login-btn {
+            background: #2563eb;
+            color: white;
+        }
+        .logout-btn {
+            background: #dc2626;
+            color: white;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal-card {
+            background: white;
+            border-radius: 2rem;
+            padding: 2rem;
+            width: 90%;
+            max-width: 420px;
+        }
+        .close-modal {
+            text-align: right;
+            font-size: 1.8rem;
+            cursor: pointer;
+            margin-top: -1rem;
+        }
+        .input-group {
+            margin-bottom: 1.2rem;
+        }
+        .input-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 0.6rem 1rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 2rem;
+        }
+        .verify-row {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .verify-row button {
+            background: #2563eb;
+            color: white;
+            white-space: nowrap;
+        }
+        .login-submit {
+            width: 100%;
+            background: #1e40af;
+            color: white;
+            padding: 0.7rem;
+            margin-top: 0.5rem;
+        }
+        .main-container {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        .welcome-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .role-badge {
+            background: #eef2ff;
+            padding: 0.2rem 0.8rem;
+            border-radius: 2rem;
+            font-size: 0.8rem;
+        }
+        .records-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        .record-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 1.5rem;
+            overflow: hidden;
+        }
+        .card-header {
+            background: #f8fafc;
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .code-badge {
+            font-weight: 800;
+            background: #eef2ff;
+            padding: 0.2rem 0.8rem;
+            border-radius: 2rem;
+        }
+        .confirm-badge {
+            font-size: 0.75rem;
+            padding: 0.2rem 0.8rem;
+            border-radius: 2rem;
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+        .confirm-badge.confirmed {
+            background: #dcfce7;
+            color: #15803d;
+        }
+        .card-body {
+            padding: 1.2rem 1.5rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 1rem;
+        }
+        .info-row {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+        .info-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+        }
+        .info-value {
+            background: #f9f9fc;
+            padding: 0.4rem 0.8rem;
+            border-radius: 1rem;
+            border: 1px solid #edf2f7;
+            font-size: 0.85rem;
+        }
+        .editing-input {
+            padding: 0.4rem 0.8rem;
+            border: 1px solid #3b82f6;
+            border-radius: 1rem;
+            width: 100%;
+        }
+        .card-actions {
+            padding: 0.8rem 1.5rem 1.2rem;
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.8rem;
+            border-top: 1px solid #f0f2f5;
+        }
+        .btn-edit, .btn-confirm, .btn-cancel {
+            padding: 0.4rem 1.2rem;
+            border-radius: 2rem;
+            font-weight: 600;
+        }
+        .btn-edit { background: #eef2ff; color: #1e40af; }
+        .btn-confirm { background: #10b981; color: white; }
+        .btn-cancel { background: #f1f5f9; color: #475569; }
+        .admin-table-wrapper {
+            overflow-x: auto;
+        }
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+        }
+        .admin-table th, .admin-table td {
+            border: 1px solid #e2e8f0;
+            padding: 0.6rem;
+            text-align: left;
+        }
+        .status-confirmed { background: #dcfce7; color: #15803d; padding: 0.2rem 0.6rem; border-radius: 2rem; display: inline-block; }
+        .status-pending { background: #fee2e2; color: #b91c1c; padding: 0.2rem 0.6rem; border-radius: 2rem; display: inline-block; }
+        .detail-btn {
+            background: #3b82f6;
+            color: white;
+            padding: 0.2rem 0.8rem;
+            border-radius: 2rem;
+            font-size: 0.7rem;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #64748b;
+        }
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            font-size: 0.7rem;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-bar">
+    <div id="loginStatusArea" class="user-info">🔐 未登录</div>
+    <button id="showLoginBtn" class="show-login-btn">登录</button>
+</div>
+
+<div id="loginModal" class="modal">
+    <div class="modal-card">
+        <div class="close-modal" id="closeModalBtn">&times;</div>
+        <h3 style="margin-bottom: 1.2rem;">邮箱验证码登录</h3>
+        <div class="input-group">
+            <label>邮箱地址</label>
+            <input type="email" id="loginEmail" placeholder="your@example.com">
+        </div>
+        <div class="input-group">
+            <label>验证码</label>
+            <div class="verify-row">
+                <input type="text" id="loginCode" placeholder="6位验证码">
+                <button id="sendCodeBtn">获取验证码</button>
+            </div>
+        </div>
+        <button id="doLoginBtn" class="login-submit">登录 / 注册</button>
+        <p style="font-size: 0.7rem; margin-top: 1rem; text-align: center;">普通用户：查看/确认自己的编号；管理员：查看所有确认状态</p>
+    </div>
+</div>
+
+<div class="main-container" id="mainContentArea" style="display: none;">
+    <div class="welcome-header">
+        <h2 id="mainTitle">📋 我的维护编号</h2>
+        <div><span class="role-badge" id="roleBadge"></span> <span id="userEmailDisplay" style="margin-left: 0.5rem;"></span></div>
+    </div>
+    <div id="dynamicContent">加载中...</div>
+</div>
+<footer>© 编号确认系统 | 数据保存至线上，管理员可查看全量确认状态</footer>
+
+<script>
+    (function(){
+        // ---------- 配置 ----------
+        const API_BASE = "http://yswg.asia:16090/api/admin";
+        const SEND_CODE_URL = API_BASE + "/web/auth/email-codes";
+        const LOGIN_CODE_URL = API_BASE + "/web/auth/email-sessions";
+        const MY_API_BASE = "/api";
+
+        let authToken = localStorage.getItem("authToken") || null;
+        let currentUserEmail = localStorage.getItem("userEmail") || "";
+
+        const ADMIN_EMAILS = ["admin@yswg.com.cn", "admin@example.com", "zhangyu6@yswg.com.cn"];
+
+        // 编号主数据（可根据需要修改）
+        const ALL_CODES_MASTER = [
+            { maintainCode: "CU618", codeName: "郭小娟(孙纪伟的维护助理)", maintainer: "郭小娟", jobNumber: "CS0437", position: "高级维护专员", status: "正常核算", adjustTime: "", superior: "孙纪伟", remark: "正常核算" },
+            { maintainCode: "HA109", codeName: "魏青", maintainer: "陈慧凤", jobNumber: "HF5333", position: "产品维护专员", status: "待核算", adjustTime: "2月开始", superior: "产林林", remark: "待核算" },
+            { maintainCode: "HA112", codeName: "柳浩宇(黄恩恩&产林林的合作开发)", maintainer: "陈慧凤", jobNumber: "HF5333", position: "产品维护专员", status: "待核算", adjustTime: "2月开始", superior: "产林林", remark: "待核算" },
+            { maintainCode: "DQ501", codeName: "潘雅丽(程慧的维护专员)", maintainer: "潘雅丽", jobNumber: "HF5417", position: "产品维护专员", status: "待核算", adjustTime: "2月开始", superior: "程慧", remark: "待核算" },
+            { maintainCode: "DE301", codeName: "田心雨(唐洁的维护专员)", maintainer: "田心雨", jobNumber: "HF5211", position: "产品维护专员", status: "正常核算", adjustTime: "", superior: "唐洁", remark: "试用期" }
+        ];
+
+        const USER_CODE_MAPPING = {
+            "zhangyu6@yswg.com.cn": ["HA109", "HA112"],
+            "panyali@yswg.com.cn": ["DQ501"],
+            "tianxinyu@test.com": ["DE301"],
+            "admin@yswg.com.cn": ALL_CODES_MASTER.map(c => c.maintainCode)
+        };
+
+        function getCodesByEmail(email) {
+            if (ADMIN_EMAILS.includes(email)) return ALL_CODES_MASTER.map(c => c.maintainCode);
+            return USER_CODE_MAPPING[email] || [];
+        }
+
+        function getCodeDetailByCode(code) {
+            return ALL_CODES_MASTER.find(c => c.maintainCode === code) || null;
+        }
+
+        async function loadConfirmations() {
+            try {
+                const res = await fetch(`${MY_API_BASE}/confirmations`);
+                if (res.ok) return await res.json();
+            } catch(e) { console.error(e); }
+            return {};
+        }
+
+        async function saveConfirmation(code, data, editor) {
+            try {
+                const res = await fetch(`${MY_API_BASE}/confirmations/${code}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ confirmedData: data, editorEmail: editor })
+                });
+                return res.ok;
+            } catch(e) { return false; }
+        }
+
+        let currentRecords = [], editingIdx = null, editBuffer = {};
+
+        async function renderUserView() {
+            const container = document.getElementById("dynamicContent");
+            const confirmMap = await loadConfirmations();
+            const enriched = currentRecords.map(rec => {
+                const conf = confirmMap[rec.maintainCode];
+                if (conf && conf.confirmed) return { ...rec, ...conf.confirmedData, _confirmed: true };
+                return { ...rec, _confirmed: false };
+            });
+            if (!enriched.length) {
+                container.innerHTML = `<div class="empty-state">📭 暂无关联编号</div>`;
+                return;
+            }
+            let html = `<div class="records-grid">`;
+            enriched.forEach((rec, idx) => {
+                const isEditing = (editingIdx === idx);
+                const fields = ["maintainCode","codeName","maintainer","jobNumber","position","status","adjustTime","superior","remark"];
+                let body = `<div class="card-body">`;
+                fields.forEach(f => {
+                    let val = rec[f] || "—";
+                    if (isEditing) {
+                        body += `<div class="info-row"><div class="info-label">${f}</div><input class="editing-input" data-field="${f}" data-idx="${idx}" value="${escapeHtml(val)}"></div>`;
+                    } else {
+                        let display = escapeHtml(val);
+                        if (f === "status" && val === "待核算") display = `<span style="background:#fff3e0;padding:2px 8px;border-radius:20px;">待核算</span>`;
+                        body += `<div class="info-row"><div class="info-label">${f}</div><div class="info-value">${display}</div></div>`;
+                    }
+                });
+                body += `</div>`;
+                let badgeClass = rec._confirmed ? "confirmed" : "";
+                let badgeText = rec._confirmed ? "✅ 已确认" : "⏳ 未确认";
+                let actions = "";
+                if (isEditing) {
+                    actions = `<div class="card-actions"><button class="btn-confirm" data-action="save" data-idx="${idx}">确认保存</button><button class="btn-cancel" data-action="cancel">取消</button></div>`;
+                } else {
+                    actions = `<div class="card-actions"><button class="btn-edit" data-action="edit" data-idx="${idx}">✏️ 编辑</button><button class="btn-confirm" data-action="quick" data-idx="${idx}">✔️ 确认</button></div>`;
+                }
+                html += `<div class="record-card"><div class="card-header"><span class="code-badge">🔖 ${escapeHtml(rec.maintainCode)}</span><span class="confirm-badge ${badgeClass}">${badgeText}</span></div>${body}${actions}</div>`;
+            });
+            html += `</div>`;
+            container.innerHTML = html;
+            bindUserEvents();
+        }
+
+        function bindUserEvents() {
+            if (editingIdx !== null) {
+                document.querySelectorAll('.btn-confirm[data-action="save"]').forEach(btn => {
+                    btn.addEventListener('click', async (e) => {
+                        const idx = parseInt(btn.dataset.idx);
+                        const updates = {};
+                        document.querySelectorAll('.editing-input').forEach(inp => {
+                            if (parseInt(inp.dataset.idx) === idx) {
+                                updates[inp.dataset.field] = inp.value;
+                            }
+                        });
+                        const original = currentRecords[idx];
+                        const final = { ...original, ...updates };
+                        const ok = await saveConfirmation(final.maintainCode, final, currentUserEmail);
+                        if (ok) {
+                            editingIdx = null;
+                            editBuffer = {};
+                            await loadUserData();
+                            renderUserView();
+                            showToast(`编号 ${final.maintainCode} 已确认保存`);
+                        } else { showToast("保存失败"); }
+                    });
+                });
+                document.querySelectorAll('.btn-cancel[data-action="cancel"]').forEach(btn => {
+                    btn.addEventListener('click', () => { editingIdx = null; renderUserView(); });
+                });
+            } else {
+                document.querySelectorAll('.btn-edit[data-action="edit"]').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        editingIdx = parseInt(btn.dataset.idx);
+                        renderUserView();
+                    });
+                });
+                document.querySelectorAll('.btn-confirm[data-action="quick"]').forEach(btn => {
+                    btn.addEventListener('click', async (e) => {
+                        const idx = parseInt(btn.dataset.idx);
+                        const rec = currentRecords[idx];
+                        const ok = await saveConfirmation(rec.maintainCode, rec, currentUserEmail);
+                        if (ok) {
+                            await loadUserData();
+                            renderUserView();
+                            showToast(`编号 ${rec.maintainCode} 已确认`);
+                        } else { showToast("确认失败"); }
+                    });
+                });
+            }
+        }
+
+        async function loadUserData() {
+            const codes = getCodesByEmail(currentUserEmail);
+            const details = [];
+            for (let code of codes) {
+                const origin = getCodeDetailByCode(code);
+                if (origin) details.push(origin);
+            }
+            currentRecords = details;
+        }
+
+        async function renderAdminView() {
+            const container = document.getElementById("dynamicContent");
+            const confirmMap = await loadConfirmations();
+            const records = ALL_CODES_MASTER.map(c => {
+                const conf = confirmMap[c.maintainCode] || {};
+                return { ...c, confirmed: conf.confirmed || false, confirmedTime: conf.confirmedTime || "—", lastEditor: conf.lastEditor || "—" };
+            });
+            let table = `<div class="admin-table-wrapper"><table class="admin-table"><thead><tr><th>维护编号</th><th>名称</th><th>维护人</th><th>工号</th><th>岗位</th><th>确认状态</th><th>确认时间</th><th>确认人邮箱</th><th>详情</th></tr></thead><tbody>`;
+            records.forEach(r => {
+                const statusHtml = r.confirmed ? `<span class="status-confirmed">已确认</span>` : `<span class="status-pending">未确认</span>`;
+                table += `<tr><td>${escapeHtml(r.maintainCode)}</td><td>${escapeHtml(r.codeName||'—')}</td><td>${escapeHtml(r.maintainer||'—')}</td><td>${escapeHtml(r.jobNumber||'—')}</td><td>${escapeHtml(r.position||'—')}</td><td>${statusHtml}</td><td>${r.confirmedTime !== '—' ? new Date(r.confirmedTime).toLocaleString() : '—'}</td><td>${escapeHtml(r.lastEditor||'—')}</td><td><button class="detail-btn" data-code="${r.maintainCode}">查看</button></td></tr>`;
+            });
+            table += `</tbody></table></div>`;
+            container.innerHTML = table;
+            document.querySelectorAll('.detail-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const code = btn.dataset.code;
+                    const record = records.find(r => r.maintainCode === code);
+                    alert(`编号: ${record.maintainCode}\n名称: ${record.codeName}\n维护人: ${record.maintainer}\n工号: ${record.jobNumber}\n岗位: ${record.position}\n状态: ${record.status}\n上级: ${record.superior}\n备注: ${record.remark}\n确认: ${record.confirmed ? '已确认' : '未确认'}\n确认人: ${record.lastEditor}\n确认时间: ${record.confirmedTime}`);
+                });
+            });
+        }
+
+        async function loadView() {
+            const isAdmin = ADMIN_EMAILS.includes(currentUserEmail);
+            document.getElementById("roleBadge").innerText = isAdmin ? "👑 管理员" : "👤 普通用户";
+            document.getElementById("mainTitle").innerText = isAdmin ? "📊 全量编号确认状态" : "📋 我的维护编号";
+            if (isAdmin) {
+                await renderAdminView();
+            } else {
+                await loadUserData();
+                await renderUserView();
+            }
+        }
+
+        // 登录相关
+        async function sendCode(email) {
+            if (!email.includes('@')) { alert("邮箱无效"); return; }
+            try {
+                const res = await fetch(SEND_CODE_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
+                const data = await res.json();
+                if (res.ok) alert("验证码已发送");
+                else alert(data.message || "发送失败");
+            } catch(e) { alert("网络错误"); }
+        }
+        async function login(email, code) {
+            try {
+                const res = await fetch(LOGIN_CODE_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, code }) });
+                const data = await res.json();
+                const token = data.data?.token;
+                if (res.ok && token) {
+                    authToken = token;
+                    currentUserEmail = email;
+                    localStorage.setItem("authToken", token);
+                    localStorage.setItem("userEmail", email);
+                    updateUI();
+                    document.getElementById("loginModal").style.display = "none";
+                    alert("登录成功");
+                    loadView();
+                } else { alert(data.message || "验证码错误"); }
+            } catch(e) { alert("登录失败"); }
+        }
+        function logout() {
+            authToken = null;
+            currentUserEmail = "";
+            localStorage.removeItem("authToken");
+            localStorage.removeItem("userEmail");
+            updateUI();
+        }
+        function updateUI() {
+            if (authToken && currentUserEmail) {
+                document.getElementById("loginStatusArea").innerHTML = `✅ ${currentUserEmail}`;
+                document.getElementById("showLoginBtn").style.display = "none";
+                document.getElementById("mainContentArea").style.display = "block";
+                document.getElementById("userEmailDisplay").innerText = currentUserEmail;
+                loadView();
+                addLogout();
+            } else {
+                document.getElementById("loginStatusArea").innerHTML = "🔐 未登录";
+                document.getElementById("showLoginBtn").style.display = "inline-block";
+                document.getElementById("mainContentArea").style.display = "none";
+                const btn = document.getElementById("logoutDynamicBtn");
+                if (btn) btn.remove();
+            }
+        }
+        function addLogout() {
+            if (!document.getElementById("logoutDynamicBtn") && authToken) {
+                const btn = document.createElement("button");
+                btn.id = "logoutDynamicBtn";
+                btn.innerText = "退出";
+                btn.className = "logout-btn";
+                btn.onclick = logout;
+                document.querySelector(".login-bar").appendChild(btn);
+            }
+        }
+        function showToast(msg) {
+            const t = document.createElement("div");
+            t.innerText = msg;
+            t.style.cssText = "position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1e293b;color:white;padding:8px 20px;border-radius:40px;z-index:9999;";
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 2000);
+        }
+        function escapeHtml(str) { if(!str) return ''; return String(str).replace(/[&<>]/g, function(m){ if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+        document.getElementById("showLoginBtn").onclick = () => document.getElementById("loginModal").style.display = "flex";
+        document.getElementById("closeModalBtn").onclick = () => document.getElementById("loginModal").style.display = "none";
+        window.onclick = (e) => { if(e.target === document.getElementById("loginModal")) document.getElementById("loginModal").style.display = "none"; };
+        document.getElementById("sendCodeBtn").onclick = () => sendCode(document.getElementById("loginEmail").value);
+        document.getElementById("doLoginBtn").onclick = () => login(document.getElementById("loginEmail").value, document.getElementById("loginCode").value);
+        if (authToken && currentUserEmail) updateUI();
+        else updateUI();
+        setInterval(() => { if (authToken && !document.getElementById("logoutDynamicBtn")) addLogout(); }, 300);
+    })();
+</script>
+</body>
+</html>
